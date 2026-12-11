@@ -1,0 +1,16 @@
+# Shared settings for the raw-data exporters (common/jira_adapter.py, common/tawos_adapter.py).
+# ---------------------------------------------------------------- adapters
+jira:
+  # Repositories to export (null = all 16). Fewer = faster export, smaller files.
+  repos: null
+  # Story-point custom field per repository. Detected automatically by
+  # `python -m common.fetch jira` (--auto-sp) and written here; set by hand to override.
+  story_point_fields: {}
+
+tawos:
+  # Tables, columns and sub-task links are detected automatically
+  # (python -m common.tawos_adapter --describe shows the choice).
+  # Set names here only to override the detection.
+  parent_column: null
+  parent_link_names: null
+

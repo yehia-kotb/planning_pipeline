@@ -1,0 +1,10 @@
+# End-to-end run: which trained models to use (each from its own config / run dir).
+seed: 1                               # which training seed's checkpoints to load
+omega_config: configs/omega.yaml
+upsilon_config: configs/upsilon.yaml
+perf_config: configs/perf.yaml
+assign_config: configs/assign.yaml
+# cpm_expected : criticality = 1 - TF/T from CPM on Φ's expected durations
+# longest_path : the paper's formula (no durations; keeps the paper's stage order)
+aleph_mode: cpm_expected
+out_dir: runs/e2e

@@ -1,0 +1,74 @@
+# Configuration for performance estimation: Θ (employee encoder) + Φ (bipartite GAT).
+seed: 42
+
+data:
+  issue_files:
+    - data/raw/toy_perf_issues.jsonl.gz
+  processed_dir: data/toy_perf
+  target_issue_types: [Story, Task, Bug, Improvement, New Feature, Sub-task]
+  min_tasks_per_project: 100        # resolved + assigned target tasks
+  max_duration_days: 365            # drop issues left open for longer (abandoned, not "slow")
+  # Projects used (randomly chosen with the seed among those with enough tasks). The full
+  # export has hundreds; 40 keeps Θ+Φ to hours on a CPU. Raise it if time allows; report it.
+  max_projects: 40
+
+targets:
+  # duration: "resolution" = resolved - created (always available, includes waiting);
+  #           "effort"     = logged work (Jira timespent / TAWOS effort), only where logged
+  duration_source: resolution
+  # A defect is a linked issue of a defect type whose link phrase, read from
+  # the TASK's side, matches one of these regexes (e.g. task "causes" bug).
+  # List the phrases in your data with:  python -m upsilon.data.pairs --list-links
+  defect_issue_types: [Bug, Defect]
+  defect_phrases: ['^causes$', 'introduc', '^breaks$', 'regress']
+  defect_horizon_days: 180          # count defects created within this many days after the task
+  # Paper targets: duration, average defects, total defects. For ONE task instance the
+  # average and total defect counts are the same number, so two targets are used.
+  names: [log_duration_hours, defects]
+
+windows:
+  window_days: 30                   # targets: tasks created in [t, t+30d)
+  history_days: 365                 # message graph: tasks RESOLVED in [t-365d, t)
+  max_history_per_employee: 100     # most recent past tasks per employee in a window
+
+splits:
+  n_test_projects: 1
+  t1: null
+  t2: null
+  train_frac: 0.70
+  val_frac: 0.15
+
+features:
+  text_backend: tfidf_svd           # tfidf_svd | sbert
+  text_dim: 32
+  sbert_model: sentence-transformers/all-MiniLM-L6-v2
+  top_types: 8                      # vocabularies fitted on training tasks
+  top_priorities: 6
+  top_components: 10
+
+model:
+  arch: gat                         # gat | mlp (employee aggregates only, no message passing)
+  proj_dim: 16                      # paper: node types projected to a shared 16-d space
+  heads1: 4                         # paper: 4 x 64, concat -> 256, ReLU
+  hidden1: 64
+  hidden2: 64                       # paper: 1 head -> 64
+  scorer_hidden: 64                 # paper: 64, LeakyReLU(0.01), dropout 0.2
+  dropout: 0.2
+  skip: true                        # node's own projected features -> scorer
+
+train:
+  epochs: 40
+  batch_windows: 8
+  lr: 1.0e-3
+  weight_decay: 1.0e-5
+  patience: 10
+  seeds: [1, 2]
+  out_dir: runs/toy_perf
+
+experience:                         # rule-based class used by M for hourly rates
+  classes: [Intern, Junior, Mid-Level, Senior, Lead]
+  tenure_days: [0, 180, 540, 1095, 1825]
+  min_resolved: [0, 10, 50, 150, 300]
+
+eval:
+  bootstrap: 100

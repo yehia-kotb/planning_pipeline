@@ -1,0 +1,12 @@
+# Toy example (works with the toy models of scripts/e2e_demo.sh)
+title: Invoice export (toy)
+requirement: >
+  As a user I want invoice export so that external clients integration and
+  records and only admins and secure. The invoice export must handle edge
+  cases and be reliable.
+project: PERF1
+date: "2020-09-01"
+priority: Major
+components: [api]
+issue_type: Story
+employees: null

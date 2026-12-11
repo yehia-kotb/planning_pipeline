@@ -1,0 +1,67 @@
+# Configuration for the dependency-prediction module (Υ).
+seed: 42
+
+data:
+  issue_files:                      # same exports as Ω (common/*_adapter.py)
+    - data/raw/toy_issues.jsonl.gz
+  processed_dir: data/toy_upsilon
+  text: title                       # title | title_description
+
+  # Which link types express precedence, and in which direction.
+  # `match` is a case-insensitive regex tried on the link's outward phrase
+  # (e.g. "blocks") and, if that is missing, on its name (e.g. "Blocker").
+  # order: forward  -> the issue holding the outward link comes FIRST
+  #        backward -> it comes SECOND
+  # List link types in your data with:  python -m upsilon.data.pairs --list-links
+  # Jira links carry no SS / SF / FF information, so all map to FS.
+  precedence_links:
+    - {match: '^blocks$|^blocker$',                    type: FS, order: forward}
+    - {match: '^depends on$|^dependency$|^depends$',   type: FS, order: backward}
+    - {match: 'prerequisite|has to be done before',    type: FS, order: forward}
+    - {match: 'has to be done after|is required by',   type: FS, order: backward}
+  relation_types: [FS]              # Ghent: [FS, SS, FF, SF]
+
+  # Candidate pairs: which task pairs could be linked at planning time?
+  #   siblings       : sub-tasks of the same parent (what Ω produces)
+  #   project_window : issues of one project created within window_days
+  pair_scope: siblings
+  window_days: 14
+  min_group_size: 2
+  max_group_size: 60                # skip huge groups (n^2 pairs)
+
+  train_neg_ratio: 3                # unlinked pairs kept per linked pair, TRAIN only
+  eval_neg: all                     # val/test: "all" candidate pairs, or an int ratio
+
+splits:
+  mode: chrono                      # chrono (Jira/TAWOS) | project (Ghent: no dates)
+  n_test_projects: 2
+  t1: null
+  t2: null
+  train_frac: 0.70
+  val_frac: 0.15
+
+features:
+  backend: tfidf_svd                    # sbert | tfidf_svd ("tfidf_svd" = offline fallback)
+  sbert_model: sentence-transformers/all-MiniLM-L6-v2   # 384-d, as in the paper
+  dim: 64
+  pair_mode: concat                 # concat (paper: e_i ⊕ e_j) | concat_diff_prod (ablation)
+
+model:
+  hidden: [512, 256, 128]
+  batchnorm_layers: 2               # BN on the first two hidden layers (paper)
+  dropout: 0.3
+
+train:
+  epochs: 30
+  batch_size: 64
+  lr: 3.0e-4
+  l2_mu: 1.0e-4                     # μ in the loss
+  class_weights: balanced
+  lr_patience: 3                    # ReduceLROnPlateau
+  patience: 8                       # early stopping on val macro-F1
+  symmetrize: true                  # combine p(i,j) with mirrored p(j,i) at inference
+  out_dir: runs/toy_upsilon
+  seeds: [1, 2]
+
+eval:
+  bootstrap: 200

@@ -1,0 +1,16 @@
+# Optional rule-based task inventory (inventory.method: rules).
+# Each sub-task title is assigned to the FIRST type whose regex matches;
+# titles that match nothing go to "other". Edit these after reading
+# inventory_review.csv from a tfidf_kmeans run.
+testing:        ['\btest', '\bqa\b', 'unit test', 'integration test', 'verify', 'validation']
+documentation:  ['\bdoc', 'readme', 'javadoc', 'wiki', 'guide', 'release note']
+ui_frontend:    ['\bui\b', 'frontend', 'front-end', '\bcss\b', 'page', 'screen', 'button', 'dialog']
+api_backend:    ['\bapi\b', 'endpoint', '\brest\b', 'service', 'backend', 'server']
+database:       ['database', '\bdb\b', 'schema', 'migration', '\bsql\b', 'index', 'table']
+build_ci:       ['build', '\bci\b', 'pipeline', 'jenkins', 'maven', 'gradle', 'packag', 'release']
+configuration:  ['config', 'setting', 'property', 'properties', 'option', 'flag']
+refactoring:    ['refactor', 'clean ?up', 'remove', 'deprecat', 'rename', 'move']
+security:       ['security', 'auth', 'permission', 'ssl', 'tls', 'encrypt', 'password']
+performance:    ['perf', 'optimi', 'benchmark', 'speed', 'memory', 'cache']
+bug_fix:        ['\bfix', 'bug', 'error', 'exception', 'crash', '\bnpe\b']
+design:         ['design', 'spec', 'proposal', 'investigat', 'research', 'spike']

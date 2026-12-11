@@ -1,0 +1,12 @@
+# Input for one end-to-end run (python -m e2e.run --input examples/requirement.yaml)
+title: Invoice export
+requirement: >
+  As a finance user I want to export invoices so that external clients can
+  pull them through an integration endpoint, the export history is stored as
+  records, and only admins with the right role can see sensitive amounts.
+project: PERF1            # whose employees and history to use
+date: "2020-09-01"        # planning date: only history before this date is used
+priority: Major
+components: [api]
+issue_type: Sub-task
+employees: null           # null = everyone active in the last history_days; or a list of ids

@@ -1,0 +1,60 @@
+# Configuration for the criticality-estimation module (ℵ).
+seed: 42
+
+graphs_file: data/aleph/graphs.jsonl       # from aleph.data.ghent (or from_upsilon)
+
+# graphs.jsonl comes from:  python -m aleph.data.ghent --dir data/ghent --out data/aleph/graphs.jsonl
+# (sheets, header rows, summary rows, duration units and tracking periods are detected automatically)
+
+targets:
+  # longest_path  : paper Eq. (exactly computable from the graph -> sanity check only)
+  # planned_float : 1 - TF/T from planned durations
+  # actual_float  : 1 - TF/T from ACTUAL durations (recommended; needs tracking data)
+  target: actual_float
+  min_actual_coverage: 0.9
+  min_nodes: 5
+
+features:
+  # plan_cpm = criticality from CPM on PLANNED durations. Keep it for target
+  # actual_float: message passing over 2 hops cannot reconstruct weighted
+  # longest paths, so without it the GAT loses to the cpm_plan baseline.
+  # The model then learns how reality deviates from the plan.
+  groups: [degree6, structure, planned_duration, plan_cpm, text]
+  text_backend: tfidf_svd                  # tfidf_svd | sbert
+  text_dim: 32
+  sbert_model: sentence-transformers/all-MiniLM-L6-v2
+
+model:
+  arch: gat                                # gat | mlp (same model without message passing)
+  heads1: 4                                # paper: 4 heads x 64, concat -> 256
+  hidden1: 64
+  heads2: 2                                # paper: 2 heads x 16, averaged -> 32
+  hidden2: 16
+  extra_layers: 0                          # extra 2-head layers to reach further than 2 hops
+  skip: true                               # node's own features -> output (false = paper figure exactly)
+  dropout: 0.2
+
+train:
+  loss: mse                                # mse | bce
+  epochs: 300
+  batch_graphs: 16
+  lr: 5.0e-3
+  weight_decay: 5.0e-4
+  patience: 30                             # early stopping on val MAE
+  k_folds: 5                               # project-level cross-validation
+  val_frac: 0.15                           # of the training projects in each fold
+  seeds: [1, 2, 3, 4, 5]
+  out_dir: runs/aleph
+
+# Residual variant:  python -m aleph.train --config configs/aleph.yaml --residual
+# Starts from CPM on the planned schedule and learns only the correction
+# (results in <out_dir>_residual). These keys override `train` for that run.
+residual:
+  loss: mse_rank                           # MSE + rank_weight * per-project ListNet ranking loss
+  rank_weight: 0.1
+  val_metric: spearman                     # early stopping on per-project Spearman (what M uses)
+  min_gain: 0.005                          # keep training only if val Spearman beats the plan by this much
+  lr: 1.0e-3
+
+eval:
+  bootstrap: 1000
